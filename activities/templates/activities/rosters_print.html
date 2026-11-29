@@ -1,0 +1,39 @@
+{% extends "activities/base.html" %}
+{% block title %}Listen drucken{% endblock %}
+
+{% block content %}
+<a class="back" href="{% url 'activities:rosters' %}?jahr={{ year.pk }}">← Belegungslisten</a>
+<div class="page-header"><h1>Belegungslisten {{ year.name }}</h1></div>
+<div class="actions no-print notice">
+  <button class="btn btn-primary" type="button" data-print hidden>Jetzt drucken</button>
+  <span class="muted">Jede AG beginnt auf einer neuen Seite. Aufgeführt sind nur Teilnehmende, die nicht entfernt wurden.</span>
+</div>
+
+{% for ag in activities %}
+<section class="roster-sheet notice">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>{{ ag.title }} <span class="muted small">{{ year.name }}</span></h2>
+        <p class="muted small">{{ ag.get_weekday_display }}, {{ ag.start_time|time:"H:i" }}–{{ ag.end_time|time:"H:i" }} · {{ ag.location }} · Leitung: {{ ag.leader.get_full_name|default:ag.leader.username }}</p>
+      </div>
+      <span class="count">{{ ag.active }} Teilnehmende</span>
+    </div>
+    {% if ag.over_by %}<p class="card-body"><strong>Achtung: noch {{ ag.over_by }} über der Höchstzahl.</strong></p>{% endif %}
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Klasse</th></tr></thead>
+      <tbody>
+        {% for entry in ag.roster %}{% if entry.status == 'chosen' %}
+        <tr><td>{% if entry.student.last_name %}{{ entry.student.last_name }}, {{ entry.student.first_name }}{% else %}{{ entry.student.username }}{% endif %}</td><td>{{ entry.class_name|default:"–" }}</td></tr>
+        {% endif %}{% endfor %}
+        {% if not ag.active %}<tr><td colspan="2">Keine Teilnehmenden</td></tr>{% endif %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+{% empty %}
+  <div class="empty"><h2>Keine AGs</h2></div>
+{% endfor %}
+{% endblock %}

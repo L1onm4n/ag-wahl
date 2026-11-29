@@ -1,0 +1,64 @@
+{% extends "activities/base.html" %}
+{% block title %}Meine AGs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Meine AGs</h1>
+    {% if phase %}<p>Schuljahr {{ phase.year.name }}</p>{% endif %}
+  </div>
+  {% if can_offer %}<div class="actions"><a class="btn btn-primary" href="{% url 'activities:activity_create' %}">Neue AG anbieten</a></div>{% endif %}
+</div>
+{% include "activities/_phases.html" %}
+
+{% if phase and not can_offer %}
+  <p class="alert alert-info notice">
+    {% if phase.key == 'before' %}Anlegen kannst du AGs ab dem {{ phase.year.offer_start|date:"d.m.Y" }}.
+    {% else %}Der Angebotszeitraum ist beendet. AGs können nicht mehr geändert werden.{% endif %}
+    {% if vote_over %}<a href="{% url 'activities:rosters' %}">Zu den Belegungslisten</a>{% endif %}
+  </p>
+{% endif %}
+
+{% if activities %}
+<section class="card" aria-labelledby="liste-titel">
+  <div class="card-header">
+    <h2 id="liste-titel">Deine Angebote</h2>
+    <span class="count">{{ activities|length }} AG{{ activities|length|pluralize:"s" }}</span>
+  </div>
+  <div class="table-wrap">
+  <table class="stack">
+    <thead><tr><th scope="col">AG</th><th scope="col">Zeit und Ort</th><th scope="col">Stufen</th><th scope="col">{% if counts_visible %}Wahlen{% else %}Plätze{% endif %}</th>{% if can_offer %}<th scope="col"><span class="sr-only">Aktionen</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for ag in activities %}
+      <tr>
+        <th scope="row">{{ ag.title }}<br><span class="badge">{{ ag.category.name }}</span></th>
+        <td data-label="Zeit und Ort" class="num">{{ ag.get_weekday_display }}, {{ ag.start_time|time:"H:i" }}–{{ ag.end_time|time:"H:i" }}, {{ ag.location }}</td>
+        <td data-label="Stufen">{{ ag.grade_from }}–{{ ag.grade_to }}</td>
+        <td data-label="{% if counts_visible %}Wahlen{% else %}Plätze{% endif %}" class="num">
+          {% if counts_visible %}
+            <span>{{ ag.active }}{% if ag.max_participants %} von {{ ag.max_participants }}{% endif %}
+            {% if ag.over_by %}<span class="badge badge-bad">{{ ag.over_by }} zu viel</span>{% endif %}</span>
+          {% else %}<span>{{ ag.max_participants|default:"unbegrenzt" }}</span>{% endif %}
+        </td>
+        {% if can_offer %}
+        <td data-label="">
+          <span class="actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'activities:activity_edit' ag.pk %}">Bearbeiten<span class="sr-only">: {{ ag.title }}</span></a>
+            <a class="btn btn-danger btn-sm" href="{% url 'activities:activity_delete' ag.pk %}">Löschen<span class="sr-only">: {{ ag.title }}</span></a>
+          </span>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<div class="empty">
+  <h2>Du bietest noch keine AG an</h2>
+  {% if can_offer %}<p>Titel, Zeit, Ort und Stufen genügen. Foto und Hinweis sind freiwillig.</p><a class="btn btn-primary" href="{% url 'activities:activity_create' %}">Erste AG anlegen</a>
+  {% else %}<p>In diesem Schuljahr ist unter deinem Namen keine AG eingetragen.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

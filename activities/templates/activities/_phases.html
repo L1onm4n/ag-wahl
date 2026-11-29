@@ -1,0 +1,15 @@
+{% if phase %}
+<ol class="phases" aria-label="Ablauf im Schuljahr {{ phase.year.name }}">
+  {% for step in phase.steps %}
+  <li class="{{ step.state }}" {% if step.state == 'now' %}aria-current="step"{% endif %}>
+    <strong>{{ step.label }}</strong>
+    <span>
+      {% if step.start %}{{ step.start|date:"d.m." }} – {{ step.end|date:"d.m.Y" }}{% else %}ab dem Ende der Wahl ({{ step.end|date:"d.m.Y" }}){% endif %}
+      {% if step.state == 'now' and phase.days_left is not None %}
+        · {% if phase.days_left == 0 %}endet heute{% elif phase.days_left == 1 %}endet morgen{% else %}noch {{ phase.days_left }} Tage{% endif %}
+      {% elif step.state == 'now' %} · jetzt{% elif step.state == 'past' %} · beendet{% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}

@@ -1,0 +1,14 @@
+# Geheimnisse und lokale Daten
+.env
+*.sqlite3
+media/
+
+# Lokale Vorführung: erlaubt die Anmeldung ohne Passwort
+demo/
+
+# Werkzeuge und Zwischendateien
+.venv/
+__pycache__/
+*.pyc
+.impeccable/
+.claude/

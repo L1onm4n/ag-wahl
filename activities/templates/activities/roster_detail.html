@@ -1,0 +1,60 @@
+{% extends "activities/base.html" %}
+{% block title %}{{ activity.title }}{% endblock %}
+
+{% block content %}
+<a class="back" href="{% url 'activities:rosters' %}?jahr={{ activity.school_year.pk }}">← Alle Belegungslisten</a>
+<div class="page-header">
+  <div>
+    <h1>{{ activity.title }}</h1>
+    <p>{{ activity.get_weekday_display }}, {{ activity.start_time|time:"H:i" }}–{{ activity.end_time|time:"H:i" }} · {{ activity.location }} · Leitung: {{ activity.leader.get_full_name|default:activity.leader.username }} · {{ activity.school_year.name }}</p>
+  </div>
+  <div class="actions">
+    <button class="btn btn-secondary" type="button" data-print hidden>Drucken</button>
+    <a class="btn btn-secondary" href="{% url 'activities:rosters_csv' %}?jahr={{ activity.school_year.pk }}&amp;ag={{ activity.pk }}">CSV herunterladen</a>
+  </div>
+</div>
+
+{% if activity.over_by %}
+  <p class="alert alert-error notice no-print"><strong>{{ activity.active }} Wahlen bei {{ activity.max_participants }} Plätzen.</strong> Entferne noch {{ activity.over_by }}, damit die Gruppe passt.</p>
+{% elif activity.max_participants %}
+  <p class="alert alert-success notice no-print">{{ activity.active }} von {{ activity.max_participants }} Plätzen belegt.</p>
+{% else %}
+  <p class="alert alert-info notice no-print">{{ activity.active }} Teilnehmende, ohne Teilnehmergrenze.</p>
+{% endif %}
+
+{% if activity.roster %}
+<section class="card" aria-labelledby="liste-titel">
+  <div class="card-header">
+    <h2 id="liste-titel">Teilnehmende</h2>
+    <span class="count">{{ activity.active }} gewählt</span>
+  </div>
+  <div class="table-wrap">
+  <table class="stack">
+    <thead><tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Status</th><th scope="col" class="no-print"><span class="sr-only">Aktion</span></th></tr></thead>
+    <tbody>
+      {% for entry in activity.roster %}
+      <tr id="wahl-{{ entry.pk }}" class="{% if entry.status == 'removed' %}is-removed{% endif %}">
+        <td class="name" data-label="Name"><span>{% if entry.student.last_name %}{{ entry.student.last_name }}, {{ entry.student.first_name }}{% else %}{{ entry.student.username }}{% endif %}</span></td>
+        <td data-label="Klasse">{{ entry.class_name|default:"–" }}</td>
+        <td data-label="Status">{% if entry.status == 'removed' %}<span class="badge badge-bad">Vom Lehrer entfernt</span>{% else %}<span class="badge badge-ok">Gewählt</span>{% endif %}</td>
+        <td data-label="" class="no-print">
+          {% if entry.status == 'removed' %}
+          <form method="post" action="{% url 'activities:enrollment_restore' entry.pk %}">{% csrf_token %}
+            <button class="btn btn-secondary btn-sm" type="submit">Rückgängig<span class="sr-only">: {{ entry.student.get_full_name }}</span></button>
+          </form>
+          {% else %}
+          <form method="post" action="{% url 'activities:enrollment_remove' entry.pk %}">{% csrf_token %}
+            <button class="btn btn-danger btn-sm" type="submit">Entfernen<span class="sr-only">: {{ entry.student.get_full_name }}</span></button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+  <div class="empty"><h2>Niemand hat diese AG gewählt</h2></div>
+{% endif %}
+{% endblock %}

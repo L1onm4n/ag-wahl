@@ -1,0 +1,136 @@
+{% extends "activities/base.html" %}
+{% block title %}AGs wählen{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if phase.key == 'done' %}Deine AGs{% else %}AGs wählen{% endif %}</h1>
+    {% if profile.school_class %}<p>Klasse {{ profile.school_class }}{% if phase %} · Schuljahr {{ phase.year.name }}{% endif %}</p>{% endif %}
+  </div>
+</div>
+{% include "activities/_phases.html" %}
+
+{% if not phase %}
+  <div class="empty"><h2>Noch kein Schuljahr angelegt</h2><p>Sobald die Schule die AG-Wahl vorbereitet hat, geht es hier los.</p></div>
+{% elif profile.grade is None %}
+  <div class="alert alert-warning">Deine Jahrgangsstufe konnte nicht bestimmt werden. Bitte melde dich bei der Schule.</div>
+{% elif not show_offers %}
+  <div class="empty">
+    <h2>Die Wahl hat noch nicht begonnen</h2>
+    <p>Ab dem {{ phase.year.vote_start|date:"d. F Y" }} siehst du hier die AGs für deine Jahrgangsstufe.</p>
+  </div>
+{% else %}
+  {% if phase.key == 'done' %}
+    <div class="alert alert-info notice">Die Wahl ist beendet. Änderungen sind nicht mehr möglich. Deine Wahlen siehst du im Wochenplan.</div>
+  {% endif %}
+  <a class="week-jump" href="#wochenplan">Zu deinem Wochenplan ({{ mine|length }})</a>
+
+  <div class="vote-layout">
+    <div>
+      {% if groups %}
+      <form class="card filters" data-filters hidden role="search">
+        <div class="field"><label for="f-suche">Suchen</label><input type="search" id="f-suche" data-search placeholder="Titel, Ort, Lehrkraft"></div>
+        <div class="field">
+          <label for="f-tag">Wochentag</label>
+          <select id="f-tag" data-day><option value="">Alle Tage</option>{% for value, label in weekdays %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        </div>
+        {% if voting %}<label class="check"><input type="checkbox" data-only-open> Nur wählbare</label>{% endif %}
+      </form>
+      <p class="sr-only" role="status" data-result-count></p>
+      <div class="empty" data-no-results hidden><h2>Nichts gefunden</h2><p>Ändere die Suche oder den Filter.</p></div>
+      {% endif %}
+
+      {% for group in groups %}
+      <section class="card category" aria-labelledby="kat-{{ group.category.pk }}">
+        <div class="card-header">
+          <h2 id="kat-{{ group.category.pk }}">{{ group.category.name }}</h2>
+          <span class="count">{{ group.activities|length }} AG{{ group.activities|length|pluralize:"s" }}</span>
+        </div>
+        <div>
+          {% for ag in group.activities %}
+          <article class="ag-card {% if ag.enrollment.status == 'chosen' %}is-chosen{% endif %}" id="ag-{{ ag.pk }}"
+                   data-text="{{ ag.title }} {{ ag.location }} {{ ag.leader.get_full_name }} {{ ag.description }}"
+                   data-weekday="{{ ag.weekday }}" data-open="{% if not ag.enrollment and not ag.clash %}1{% else %}0{% endif %}">
+            {% if ag.photo %}<img class="ag-photo" src="{{ ag.photo.url }}" alt="" loading="lazy">{% endif %}
+            <div class="ag-main">
+              <div class="ag-title">
+                <h3>{{ ag.title }}</h3>
+                {% if ag.enrollment.status == 'removed' %}<span class="badge badge-bad">Vom Lehrer entfernt</span>
+                {% elif ag.enrollment %}<span class="badge badge-ok">Gewählt</span>{% endif %}
+              </div>
+              <dl class="facts">
+                <div><dt>Zeit</dt><dd class="num">{{ ag.get_weekday_display }}, {{ ag.start_time|time:"H:i" }}–{{ ag.end_time|time:"H:i" }}</dd></div>
+                <div><dt>Ort</dt><dd>{{ ag.location }}</dd></div>
+                <div><dt>Leitung</dt><dd>{{ ag.leader.get_full_name|default:ag.leader.username }}</dd></div>
+                <div><dt>Stufen</dt><dd>{% if ag.grade_from == ag.grade_to %}{{ ag.grade_from }}{% else %}{{ ag.grade_from }} bis {{ ag.grade_to }}{% endif %}</dd></div>
+              </dl>
+              <p class="description">{{ ag.description }}</p>
+              {% if ag.note %}<p class="hint"><strong>Hinweis:</strong> {{ ag.note }}</p>{% endif %}
+              {% if ag.clash %}
+                <p class="hint hint-bad" id="grund-{{ ag.pk }}">Gleiche Zeit wie <a href="#ag-{{ ag.clash.pk }}">{{ ag.clash.title }}</a>, die du gewählt hast.</p>
+              {% elif voting and not ag.enrollment and ag.is_full_now %}
+                <p class="hint hint-warn">Schon voll. Du kannst trotzdem wählen, bekommst aber eventuell keinen Platz.</p>
+              {% elif ag.enrollment.status == 'chosen' and ag.over_by %}
+                <p class="hint hint-warn">Überbelegt: Eventuell bekommen nicht alle einen Platz.</p>
+              {% endif %}
+            </div>
+            <div class="ag-side">
+              <div class="capacity">
+                {% if ag.max_participants %}
+                  <span><strong>{{ ag.active }} von {{ ag.max_participants }}</strong> Plätzen gewählt</span>
+                  <div class="meter {% if ag.over_by %}over{% elif ag.is_full_now %}full{% endif %}" aria-hidden="true"><span style="width: {{ ag.fill_percent }}%"></span></div>
+                {% else %}
+                  <span>Ohne Teilnehmergrenze</span>
+                {% endif %}
+              </div>
+              {% if voting %}
+              {% if ag.enrollment %}
+                <form method="post" action="{% url 'activities:vote_withdraw' ag.pk %}">{% csrf_token %}
+                  <button class="btn btn-secondary btn-block" type="submit">Wahl zurückziehen<span class="sr-only">: {{ ag.title }}</span></button>
+                </form>
+              {% elif ag.clash %}
+                <button class="btn btn-block" type="button" disabled aria-describedby="grund-{{ ag.pk }}">Nicht wählbar</button>
+              {% else %}
+                <form method="post" action="{% url 'activities:vote_choose' ag.pk %}">{% csrf_token %}
+                  <button class="btn btn-primary btn-block" type="submit">{% if ag.is_full_now %}Trotzdem wählen{% else %}Wählen{% endif %}<span class="sr-only">: {{ ag.title }}</span></button>
+                </form>
+              {% endif %}
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% empty %}
+        <div class="empty"><h2>Keine AGs für Stufe {{ profile.grade }}</h2><p>Für deine Jahrgangsstufe wurde noch nichts angeboten.</p></div>
+      {% endfor %}
+    </div>
+
+    <aside class="card week" id="wochenplan" aria-labelledby="wochenplan-titel">
+      <div class="card-header">
+        <h2 id="wochenplan-titel">Dein Wochenplan</h2>
+        <span class="count">{{ mine|length }} AG{{ mine|length|pluralize:"s" }}</span>
+      </div>
+      <div class="card-body">
+        {% for day in week %}
+        <div class="week-day">
+          <strong><abbr title="{{ day.label }}">{{ day.label|slice:":2" }}</abbr></strong>
+          {% if day.entries %}
+          <ul>
+            {% for entry in day.entries %}
+            <li><a class="slot {% if entry.status == 'removed' %}removed{% endif %}" href="#ag-{{ entry.activity.pk }}">
+              <b>{{ entry.activity.title }}</b>
+              <span>{{ entry.activity.start_time|time:"H:i" }}–{{ entry.activity.end_time|time:"H:i" }} · {{ entry.activity.location }}</span>
+              {% if entry.status == 'removed' %}<span>Vom Lehrer entfernt</span>{% endif %}
+            </a></li>
+            {% endfor %}
+          </ul>
+          {% else %}<span class="free">frei</span>{% endif %}
+        </div>
+        {% endfor %}
+        {% if voting %}<p class="help">Deine Auswahl ist sofort gespeichert. Ändern kannst du sie bis zum {{ phase.year.vote_end|date:"d.m.Y" }}.</p>{% endif %}
+      </div>
+    </aside>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "activities/base.html" %}
+{% block title %}Anmelden{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+  <div class="card">
+    <div class="card-body">
+      {% if user.is_authenticated %}
+        <h1>Keine Rolle gefunden</h1>
+        <p>Dein Konto ist weder als Schüler noch als Lehrkraft eingetragen. Bitte melde dich bei der Schule.</p>
+      {% else %}
+        <h1 class="login-logo"><span class="logo-mark" aria-hidden="true"></span>AG-Wahl</h1>
+        <p>Melde dich mit deinem Schulkonto an, um AGs zu wählen oder anzubieten.</p>
+        <a class="btn btn-primary btn-block" href="{{ login_url }}">Mit Schulkonto anmelden</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<div class="narrow">{% include "activities/_phases.html" %}</div>
+{% endblock %}

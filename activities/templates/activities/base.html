@@ -1,0 +1,56 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AG-Wahl{% endblock %} – AG-Wahl</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%232563eb' d='M8 1l7 7-7 7-7-7z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'activities/app.css' %}">
+  <script src="{% static 'activities/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="{% url 'activities:home' %}" class="logo"><span class="logo-mark" aria-hidden="true"></span>AG-Wahl</a>
+      <nav class="site-nav" aria-label="Hauptmenü">
+        {% with current=request.resolver_match.url_name %}
+        {% if user.is_authenticated %}
+          {% if nav_is_student %}
+            <a href="{% url 'activities:vote' %}" {% if current == 'vote' %}aria-current="page"{% endif %}>AGs wählen</a>
+          {% endif %}
+          {% if nav_is_teacher %}
+            <a href="{% url 'activities:my_activities' %}" {% if current == 'my_activities' or current == 'activity_create' or current == 'activity_edit' or current == 'activity_delete' %}aria-current="page"{% endif %}>Meine AGs</a>
+          {% endif %}
+          {% if nav_is_teacher or nav_is_admin %}
+            <a href="{% url 'activities:rosters' %}" {% if current == 'rosters' or current == 'roster_detail' or current == 'rosters_print' %}aria-current="page"{% endif %}>Belegungslisten</a>
+          {% endif %}
+          {% if nav_is_admin and user.is_staff %}
+            <a href="{% url 'admin:index' %}">Verwaltung</a>
+          {% endif %}
+          <span class="who">{{ user.get_full_name|default:user.username }}</span>
+          <form method="post" action="{% url 'oidc_logout' %}">
+            {% csrf_token %}<button type="submit">Abmelden</button>
+          </form>
+        {% else %}
+          <a href="{{ login_url }}">Anmelden</a>
+        {% endif %}
+        {% endwith %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="inhalt">
+    {% if messages %}
+      <ul class="messages" role="status">
+        {% for message in messages %}
+          <li class="alert alert-{{ message.level_tag }}"><span>{{ message }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">AG-Wahl · Ökumenisches Gymnasium</footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{% extends "activities/base.html" %}
+{% block title %}{% if is_new %}Neue AG{% else %}AG bearbeiten{% endif %}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <a class="back" href="{% url 'activities:my_activities' %}">← Meine AGs</a>
+  <div class="page-header"><div>
+    <h1>{% if is_new %}Neue AG anbieten{% else %}AG bearbeiten{% endif %}</h1>
+    <p>Schuljahr {{ year.name }} · änderbar bis {{ year.offer_end|date:"d.m.Y" }}</p>
+  </div></div>
+
+  {% if form.errors %}
+    <div class="alert alert-error notice" role="alert">Noch nicht gespeichert. Bitte prüfe die markierten Felder.{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <fieldset class="card">
+      <legend class="card-header">Worum geht es?</legend>
+      <div class="card-body">
+        {% include "activities/_field.html" with field=form.title %}
+        {% include "activities/_field.html" with field=form.category %}
+        {% include "activities/_field.html" with field=form.description %}
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend class="card-header">Für wen?</legend>
+      <div class="card-body">
+        <div class="row">
+          {% include "activities/_field.html" with field=form.grade_from %}
+          {% include "activities/_field.html" with field=form.grade_to %}
+          {% include "activities/_field.html" with field=form.max_participants %}
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend class="card-header">Wann und wo?</legend>
+      <div class="card-body">
+        <div class="row">
+          {% include "activities/_field.html" with field=form.weekday %}
+          {% include "activities/_field.html" with field=form.start_time %}
+          {% include "activities/_field.html" with field=form.end_time %}
+        </div>
+        {% include "activities/_field.html" with field=form.location %}
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend class="card-header">Extras</legend>
+      <div class="card-body">
+        {% include "activities/_field.html" with field=form.note %}
+        <div class="upload">{% include "activities/_field.html" with field=form.photo %}</div>
+        <p class="help">Datei auswählen oder auf das Feld ziehen, höchstens 5 MB. Bitte nur Fotos hochladen, deren abgebildete Personen zugestimmt haben.</p>
+        {% if activity.photo and not form.errors %}<img class="preview" src="{{ activity.photo.url }}" alt="Aktuelles Foto der AG">{% endif %}
+      </div>
+    </fieldset>
+    <div class="card form-actions actions">
+      <button class="btn btn-primary" type="submit">{% if is_new %}AG anlegen{% else %}Änderungen speichern{% endif %}</button>
+      <a class="btn btn-secondary" href="{% url 'activities:my_activities' %}">Abbrechen</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "activities/base.html" %}
+{% block title %}Belegungslisten{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Belegungslisten</h1>
+    <p>{% if nav_is_admin %}Alle AGs{% else %}Deine AGs{% endif %}{% if year %} im Schuljahr {{ year.name }}{% endif %}</p>
+  </div>
+  {% if ready and activities %}
+  <div class="actions">
+    <a class="btn btn-secondary" href="{% url 'activities:rosters_print' %}?jahr={{ year.pk }}">Alle Listen drucken</a>
+    <a class="btn btn-secondary" href="{% url 'activities:rosters_csv' %}?jahr={{ year.pk }}">Alle als CSV</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if years|length > 1 %}
+<form method="get" class="card filters">
+  <div class="field"><label for="jahr">Schuljahr</label>
+    <select id="jahr" name="jahr">{% for y in years %}<option value="{{ y.pk }}" {% if y.pk == year.pk %}selected{% endif %}>{{ y.name }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn btn-secondary" type="submit">Anzeigen</button>
+</form>
+{% endif %}
+
+{% if not year %}
+  <div class="empty"><h2>Noch kein Schuljahr angelegt</h2></div>
+{% elif not ready %}
+  {% include "activities/_phases.html" %}
+  <div class="empty">
+    <h2>Noch nicht verfügbar</h2>
+    <p>Die Belegungslisten gibt es nach dem Ende der Wahl, also nach dem {{ year.vote_end|date:"d. F Y" }}.</p>
+  </div>
+{% elif activities %}
+  {% if over_count %}<p class="alert alert-warning notice">{{ over_count }} AG{{ over_count|pluralize:" ist,s sind" }} überbelegt und {{ over_count|pluralize:"steht,stehen" }} mit roter Marke in der Liste.</p>{% endif %}
+  <section class="card" aria-labelledby="liste-titel">
+    <div class="card-header">
+      <h2 id="liste-titel">Übersicht</h2>
+      <span class="count">{{ activities|length }} AG{{ activities|length|pluralize:"s" }}</span>
+    </div>
+    <div class="table-wrap">
+    <table class="stack">
+      <thead><tr><th scope="col">AG</th>{% if nav_is_admin %}<th scope="col">Leitung</th>{% endif %}<th scope="col">Zeit</th><th scope="col">Belegung</th><th scope="col">Stand</th></tr></thead>
+      <tbody>
+        {% for ag in activities %}
+        <tr>
+          <th scope="row"><a class="tap" href="{% url 'activities:roster_detail' ag.pk %}">{{ ag.title }}</a><br><span class="badge">{{ ag.category.name }}</span></th>
+          {% if nav_is_admin %}<td data-label="Leitung">{{ ag.leader.get_full_name|default:ag.leader.username }}</td>{% endif %}
+          <td data-label="Zeit" class="num">{{ ag.get_weekday_display }}, {{ ag.start_time|time:"H:i" }}</td>
+          <td data-label="Belegung" class="num cell-meter">
+            <div>{{ ag.active }}{% if ag.max_participants %} von {{ ag.max_participants }}
+              <div class="meter {% if ag.over_by %}over{% elif ag.is_full_now %}full{% endif %}" aria-hidden="true"><span style="width: {{ ag.fill_percent }}%"></span></div>{% endif %}</div>
+          </td>
+          <td data-label="Stand"><span class="badges">
+            {% if ag.over_by %}<span class="badge badge-bad">{{ ag.over_by }} zu viel</span>{% elif ag.is_full_now %}<span class="badge badge-warn">Voll</span>{% else %}<span class="badge badge-ok">In Ordnung</span>{% endif %}
+            {% if ag.removed %}<span class="badge">{{ ag.removed }} entfernt</span>{% endif %}
+          </span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+{% else %}
+  <div class="empty"><h2>Keine AGs</h2><p>In diesem Schuljahr gibt es für dich keine Belegungslisten.</p></div>
+{% endif %}
+{% endblock %}
