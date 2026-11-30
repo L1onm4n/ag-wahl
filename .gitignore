@@ -2,6 +2,7 @@
 .env
 *.sqlite3
 media/
+staticfiles/
 
 # Lokale Vorführung: erlaubt die Anmeldung ohne Passwort
 demo/

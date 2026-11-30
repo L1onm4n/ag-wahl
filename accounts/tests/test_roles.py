@@ -7,15 +7,30 @@ import unittest
 
 from accounts import roles
 
+# Gekürzt aus einer echten Userinfo-Antwort von sso.oegym.de (Daten verfremdet).
+STUDENT_CLAIMS = {
+    "sub": "f:0000:oeg0000",
+    "preferred_username": "oeg0000",
+    "given_name": "Erika",
+    "family_name": "Muster",
+    "ucsschoolRole": ["student:school:OEG"],
+    "groups": ["Domain Users OEG", "OEG-5a", "schueler-oeg"],
+}
+
+TEACHER_CLAIMS = {
+    "preferred_username": "mustermann",
+    "ucsschoolRole": ["teacher:school:OEG"],
+    "groups": ["Domain Users OEG", "lehrer-oeg", "OEG-5a"],
+}
+
 
 class ExtractGroupsTests(unittest.TestCase):
     def test_plain_names(self):
-        claims = {"groups": ["oeg-schueler", "5a"]}
-        self.assertEqual(roles.extract_groups(claims), {"oeg-schueler", "5a"})
+        self.assertEqual(roles.extract_groups(STUDENT_CLAIMS), {"Domain Users OEG", "OEG-5a", "schueler-oeg"})
 
     def test_full_paths_are_reduced_to_last_segment(self):
-        claims = {"groups": ["/oeg-schueler", "/klassen/5a"]}
-        self.assertEqual(roles.extract_groups(claims), {"oeg-schueler", "5a"})
+        claims = {"groups": ["/schueler-oeg", "/klassen/OEG-5a"]}
+        self.assertEqual(roles.extract_groups(claims), {"schueler-oeg", "OEG-5a"})
 
     def test_missing_or_empty_claim(self):
         self.assertEqual(roles.extract_groups({}), set())
@@ -23,35 +38,58 @@ class ExtractGroupsTests(unittest.TestCase):
         self.assertEqual(roles.extract_groups({"groups": []}), set())
 
     def test_single_string_value(self):
-        self.assertEqual(roles.extract_groups({"groups": "oeg-lehrer"}), {"oeg-lehrer"})
+        self.assertEqual(roles.extract_groups({"groups": "lehrer-oeg"}), {"lehrer-oeg"})
 
 
 class RoleTests(unittest.TestCase):
-    def test_student(self):
-        self.assertEqual(roles.role_from_groups({"oeg-schueler", "5a"}), roles.ROLE_STUDENT)
+    def test_student_from_real_claims(self):
+        self.assertEqual(roles.role_from_claims(STUDENT_CLAIMS), roles.ROLE_STUDENT)
 
-    def test_teacher(self):
-        self.assertEqual(roles.role_from_groups({"oeg-lehrer"}), roles.ROLE_TEACHER)
+    def test_teacher_from_real_claims(self):
+        self.assertEqual(roles.role_from_claims(TEACHER_CLAIMS), roles.ROLE_TEACHER)
+
+    def test_ucsschool_role_alone_is_enough(self):
+        self.assertEqual(roles.role_from_claims({"ucsschoolRole": ["teacher:school:OEG"]}), roles.ROLE_TEACHER)
+        self.assertEqual(roles.role_from_claims({"ucsschoolRole": "student:school:OEG"}), roles.ROLE_STUDENT)
+
+    def test_group_alone_is_enough(self):
+        self.assertEqual(roles.role_from_claims({"groups": ["schueler-oeg"]}), roles.ROLE_STUDENT)
+        self.assertEqual(roles.role_from_claims({"groups": ["Lehrer-OEG"]}), roles.ROLE_TEACHER)
+
+    def test_test_keycloak_groups(self):
+        # Der Test-Keycloak hinter dem SSH-Tunnel nutzt andere Gruppennamen.
+        self.assertEqual(roles.role_from_claims({"groups": ["oeg-schueler", "5a"]}), roles.ROLE_STUDENT)
+        self.assertEqual(roles.role_from_claims({"groups": ["oeg-lehrer"]}), roles.ROLE_TEACHER)
+        self.assertEqual(roles.school_classes_from_groups({"oeg-schueler", "5a"}), ["5a"])
+
+    def test_other_school_is_ignored(self):
+        claims = {"ucsschoolRole": ["student:school:ANDERE"], "groups": ["schueler-andere"]}
+        self.assertIsNone(roles.role_from_claims(claims))
 
     def test_teacher_wins_when_both(self):
-        groups = {"oeg-schueler", "oeg-lehrer"}
-        self.assertEqual(roles.role_from_groups(groups), roles.ROLE_TEACHER)
+        claims = {"ucsschoolRole": ["student:school:OEG", "teacher:school:OEG"]}
+        self.assertEqual(roles.role_from_claims(claims), roles.ROLE_TEACHER)
 
-    def test_no_role_group_means_no_role(self):
-        self.assertIsNone(roles.role_from_groups({"5a", "irgendeine-gruppe"}))
-        self.assertIsNone(roles.role_from_groups(set()))
+    def test_staff_and_unknown_have_no_role(self):
+        self.assertIsNone(roles.role_from_claims({"ucsschoolRole": ["staff:school:OEG"]}))
+        self.assertIsNone(roles.role_from_claims({"groups": ["Domain Users OEG"]}))
+        self.assertIsNone(roles.role_from_claims({}))
 
 
 class ClassTests(unittest.TestCase):
-    def test_classes_found_and_sorted(self):
-        groups = {"oeg-schueler", "6a", "5b", "10c"}
-        self.assertEqual(roles.school_classes_from_groups(groups), ["10c", "5b", "6a"])
+    def test_class_from_real_groups(self):
+        groups = roles.extract_groups(STUDENT_CLAIMS)
+        self.assertEqual(roles.school_classes_from_groups(groups), ["5a"])
 
-    def test_role_groups_are_not_classes(self):
-        self.assertEqual(roles.school_classes_from_groups({"oeg-schueler", "oeg-lehrer"}), [])
+    def test_two_digit_classes_sorted(self):
+        self.assertEqual(roles.school_classes_from_groups({"OEG-10c", "OEG-6a"}), ["10c", "6a"])
 
-    def test_case_insensitive(self):
-        self.assertEqual(roles.school_classes_from_groups({"5A"}), ["5A"])
+    def test_case_insensitive_prefix(self):
+        self.assertEqual(roles.school_classes_from_groups({"oeg-7b"}), ["7b"])
+
+    def test_role_and_other_groups_are_not_classes(self):
+        groups = {"schueler-oeg", "lehrer-oeg", "Domain Users OEG", "OEG-robotik", "ANDERE-5a"}
+        self.assertEqual(roles.school_classes_from_groups(groups), [])
 
 
 class GradeTests(unittest.TestCase):

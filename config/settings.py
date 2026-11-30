@@ -12,11 +12,31 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_env_file(path):
+    """Liest KEY=VALUE-Zeilen aus .env. Echte Umgebungsvariablen haben Vorrang."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_env_file(BASE_DIR / '.env')
+
+
+def _env_list(name, default=''):
+    return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
 
 
 # Quick-start development settings - unsuitable for production
@@ -27,10 +47,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # muss man sich dann neu anmelden.
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or get_random_secret_key()
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Für den Betrieb DJANGO_DEBUG=0 setzen.
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = []
+# Öffentliche Adresse, unter der die App erreichbar ist (z. B. https://agwahl.oegym.de).
+# Leer lassen, wenn man direkt http://localhost:8000 im Browser öffnet.
+APP_PUBLIC_URL = os.environ.get('APP_PUBLIC_URL', '').rstrip('/')
+_PUBLIC = urlsplit(APP_PUBLIC_URL) if APP_PUBLIC_URL else None
+
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+if _PUBLIC:
+    ALLOWED_HOSTS.append(_PUBLIC.hostname)
+    CSRF_TRUSTED_ORIGINS.append(f'{_PUBLIC.scheme}://{_PUBLIC.netloc}')
+    if _PUBLIC.scheme == 'https':
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -48,6 +80,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'accounts.middleware.PublicURLMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -81,12 +114,25 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Ohne Angaben SQLite (Entwicklung). Für den Betrieb PostgreSQL über POSTGRES_* in .env.
+if os.environ.get('POSTGRES_DB'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['POSTGRES_DB'],
+            'USER': os.environ.get('POSTGRES_USER', ''),
+            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
+            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -125,14 +171,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Hier sammelt "manage.py collectstatic" CSS, JS und Bilder; der Webserver liefert sie aus.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+# Die App verschickt keine Mails. In der Entwicklung landen sie in der Konsole.
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': (
+            'django.core.mail.backends.console.EmailBackend' if DEBUG
+            else 'django.core.mail.backends.smtp.EmailBackend'
+        ),
     },
 }
 
@@ -144,11 +196,11 @@ AUTHENTICATION_BACKENDS = [
     'accounts.backends.KeycloakBackend',
 ]
 
-KEYCLOAK_BASE_URL = os.environ.get('KEYCLOAK_BASE_URL', 'http://localhost:8080')
+KEYCLOAK_BASE_URL = os.environ.get('KEYCLOAK_BASE_URL', 'https://sso.oegym.de')
 KEYCLOAK_REALM = os.environ.get('KEYCLOAK_REALM', 'ucs')
 _OIDC = f'{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect'
 
-OIDC_RP_CLIENT_ID = os.environ.get('OIDC_CLIENT_ID', 'ag-wahl-dev')
+OIDC_RP_CLIENT_ID = os.environ.get('OIDC_CLIENT_ID', 'agwahl')
 OIDC_RP_CLIENT_SECRET = os.environ.get('OIDC_CLIENT_SECRET', '')
 OIDC_RP_SIGN_ALGO = 'RS256'
 OIDC_RP_SCOPES = 'openid profile email'
@@ -163,7 +215,9 @@ OIDC_OP_JWKS_ENDPOINT = f'{_OIDC}/certs'
 OIDC_STORE_ID_TOKEN = True
 OIDC_OP_LOGOUT_ENDPOINT = f'{_OIDC}/logout'
 OIDC_OP_LOGOUT_URL_METHOD = 'accounts.oidc.provider_logout'
-OIDC_LOGOUT_REDIRECT_URL = os.environ.get('OIDC_LOGOUT_REDIRECT_URL', 'http://localhost:8000/')
+OIDC_LOGOUT_REDIRECT_URL = os.environ.get(
+    'OIDC_LOGOUT_REDIRECT_URL', f'{APP_PUBLIC_URL or "http://localhost:8000"}/'
+)
 
 LOGIN_URL = 'oidc_authentication_init'
 LOGIN_REDIRECT_URL = '/'

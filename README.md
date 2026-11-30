@@ -1,40 +1,53 @@
-# AG-Wahl: Einrichtung der Entwicklungsumgebung
+# AG-Wahl: Einrichtung
 
-Anmeldung über Keycloak (OpenID Connect, Realm `ucs`, Client `ag-wahl-dev`).
+Anmeldung über den Keycloak der Schule (OpenID Connect): `https://sso.oegym.de`,
+Realm `ucs`, Client `agwahl`.
+
+Für den Betrieb in der Schule: siehe [BETRIEB.md](BETRIEB.md).
 
 ## Voraussetzungen
 
 - Python 3 mit `venv`
-- SSH-Tunnel zum Test-Keycloak läuft, sodass `http://localhost:8080` erreichbar ist
-- Django läuft lokal auf Port 8000 (passt zur Redirect-URI `http://localhost:8000/oidc/callback/`)
+- Client-Secret vom Keycloak-Admin
+- Im Keycloak-Client `agwahl` eingetragene Rücksprung-Adresse der App
+  (`https://agwahl.oegym.de/*`; für lokales Testen zusätzlich `http://localhost:8000/*`)
 
-## Einrichtung
+## Einrichtung (Windows, PowerShell)
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Django-Grundgerüst erzeugen (manage.py und Paket "config")
-django-admin startproject config .
+```powershell
+py -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+Copy-Item .env.example .env   # danach .env ausfüllen
+.\.venv\Scripts\python manage.py migrate
+.\.venv\Scripts\python manage.py runserver 127.0.0.1:8000
 ```
 
-Danach:
+`settings.py` liest `.env` beim Start selbst ein. Die Datei nie committen.
 
-1. `settings_snippet.py` lesen und die Einstellungen in `config/settings.py` übernehmen
-   (`INSTALLED_APPS`, `AUTHENTICATION_BACKENDS`, `OIDC_*`, `LOGIN_URL`).
-2. In `config/urls.py` ergänzen:
-   `path("oidc/", include("mozilla_django_oidc.urls"))`
-3. `.env.example` nach `.env` kopieren und das Client-Secret eintragen
-   (Keycloak-Admin-Konsole: Clients, `ag-wahl-dev`, Credentials).
-4. Umgebung laden, Datenbank anlegen, starten:
+## Wo läuft die App?
 
-```bash
-set -a; source .env; set +a
-python manage.py makemigrations accounts
-python manage.py migrate
-python manage.py runserver 8000
+| `APP_PUBLIC_URL` in `.env` | Aufruf im Browser | Im Keycloak-Client nötig |
+|---|---|---|
+| leer | `http://localhost:8000` | `http://localhost:8000/*` |
+| `https://agwahl.oegym.de` | `https://agwahl.oegym.de` | `https://agwahl.oegym.de/*` (ist eingetragen) |
+
+Im zweiten Fall leitet der Webserver der Schule an Port 8000 weiter. Läuft Django
+auf dem eigenen Rechner, kann ein SSH-Tunnel den Port zum Server bringen
+(Benutzer und Ziel-Port beim Admin erfragen):
+
+```powershell
+ssh -N -R 8000:127.0.0.1:8000 BENUTZER@10.25.10.100
 ```
+
+## Rollen
+
+Aus der Userinfo von Keycloak (`accounts/roles.py`):
+
+- Schüler: `ucsschoolRole` `student:school:OEG` oder Gruppe `schueler-oeg`
+- Lehrkraft: `ucsschoolRole` `teacher:school:OEG` oder Gruppe `lehrer-oeg`
+- Klasse: Gruppe `OEG-5a` ergibt Klasse `5a`, Jahrgangsstufe 5
+- AG-Administrator: Lehrkraft, einmal angemeldet, dann
+  `python manage.py ag_admin BENUTZERNAME` (Zugang zu `/admin/`)
 
 ## Seiten
 
@@ -45,22 +58,12 @@ python manage.py runserver 8000
 | `/listen/` | Lehrkräfte, Administratoren | Belegungslisten nach Wahlende, Entfernen und Rückgängig, Druck und CSV |
 | `/admin/` | Administratoren mit `is_staff` | Schuljahre und Kategorien |
 
-Alle Django-Tests: `python manage.py test activities`
 
 ## Testen
 
-Rollenlogik (ohne Django lauffähig):
-
-```bash
-python3 -m unittest discover -s accounts/tests -t .
+```powershell
+.\.venv\Scripts\python manage.py test activities
+.\.venv\Scripts\python -m unittest discover -s accounts/tests -t .
 ```
 
-Login: `http://localhost:8000/oidc/authenticate/` aufrufen und sich mit `test.schueler`
-oder `test.lehrer` anmelden. Danach sollte der Benutzer mit Django-Gruppe
-(`schueler` oder `lehrer`) und Klasse im Profil angelegt sein.
-
-## Hinweise
-
-- Die Klassengruppen (`5a`, `5b`, `6a`) sind Platzhalter. Das echte Namensschema
-  gehört in `CLASS_GROUP_PATTERN` in `accounts/roles.py`.
-- Das Client-Secret nie committen.
+Oberstufen-Gruppen ohne Zahl (z. B. `OEG-Q1`) werden noch nicht als Klasse erkannt.

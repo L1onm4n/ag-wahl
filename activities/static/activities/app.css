@@ -1,12 +1,13 @@
 /* AG-Wahl: Gestaltung wie in Agora (blaue Kopfleiste, heller Hintergrund, weiße
-   Karten mit eigener Kopfzeile, Statusmarken, 8px-Radius). Bewusst nur hell. */
+   Karten mit eigener Kopfzeile, Statusmarken, 8px-Radius). Startet hell; der Knopf
+   in der Kopfleiste schaltet auf dunkel (data-theme="dark" am <html>). */
 
 /* ── Farben ──────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
+  --primary: #1d4fbf;
+  --primary-hover: #173f99;
+  --primary-soft: #edf2fb;
   --bg: #f8fafc;
   --surface: #fff;
   --surface-2: #f8fafc;
@@ -15,6 +16,11 @@
   --muted: #526077;       /* etwas dunkler als in Agora, damit kleine Schrift lesbar bleibt */
   --border: #e2e8f0;
   --field-border: #8591a5; /* Eingabefelder brauchen einen erkennbaren Rand */
+  --control-border: #cbd5e1;
+  --link: #173f99;
+  --slot-border: #c3d3f0;
+  --removed-border: #fecaca;
+  --danger-btn: #c81e1e;
   --ok-bg: #dcfce7;   --ok: #146c34;   --ok-bar: #16a34a;
   --warn-bg: #fef3c7; --warn: #8a3a0b; --warn-bar: #d97706;
   --bad-bg: #fee2e2;  --bad: #a81b1b;  --danger: #dc2626;
@@ -22,6 +28,31 @@
   --radius: 8px;
   --shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .06);
   --shadow-lg: 0 4px 16px rgba(0, 0, 0, .12);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #1d4fbf;
+  --primary-hover: #2a62d8;
+  --primary-soft: #1a2a47;
+  --bg: #0f141d;
+  --surface: #171e2a;
+  --surface-2: #1c2432;
+  --hover: #242e3e;
+  --text: #e6ebf3;
+  --muted: #a7b3c6;
+  --border: #2d3848;
+  --field-border: #66748c;
+  --control-border: #435066;
+  --link: #9dbcff;
+  --slot-border: #2f4a7a;
+  --removed-border: #6b2a2d;
+  --danger-btn: #b42222;
+  --ok-bg: #123524;   --ok: #7fe0a5;
+  --warn-bg: #3b2a0c; --warn: #fbcf74;
+  --bad-bg: #431a1c;  --bad: #ffaaa5;  --danger: #f26d6d;
+  --info-bg: #23265a; --info: #bcc4ff;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .4);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, .5);
 }
 
 /* ── Grundlagen ──────────────────────────────────────────────── */
@@ -33,7 +64,7 @@ body {
   line-height: 1.6; background: var(--bg); color: var(--text);
   min-height: 100vh; display: flex; flex-direction: column;
 }
-a { color: var(--primary-hover); text-underline-offset: .15em; }
+a { color: var(--link); text-underline-offset: .15em; }
 h1, h2, h3 { line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: 1.7rem; font-weight: 700; }
 h2 { font-size: 1.05rem; font-weight: 600; }
@@ -51,7 +82,9 @@ p { text-wrap: pretty; }
 .site-header { background: var(--primary); color: #fff; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
 .header-inner { max-width: 1200px; margin: 0 auto; padding: .55rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; }
 .logo { font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; }
-.logo-mark { width: .72rem; height: .72rem; background: currentColor; transform: rotate(45deg); flex: none; }
+/* Schulwappen: dunkelblau, deshalb auf weißem Feld in der blauen Kopfleiste */
+.logo-crest { display: inline-flex; align-items: center; justify-content: center; flex: none; background: #fff; border-radius: 6px; padding: 3px 6px; }
+.logo-crest img { display: block; width: auto; height: 1.75rem; }
 .site-nav { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
 .site-nav a, .site-nav button {
   color: #fff; background: transparent; border: 0; font: inherit; font-size: .95rem; cursor: pointer;
@@ -61,6 +94,11 @@ p { text-wrap: pretty; }
 .site-nav a:hover, .site-nav button:hover { background: rgba(0, 0, 0, .14); }
 .site-nav a[aria-current="page"] { background: rgba(0, 0, 0, .22); font-weight: 650; }
 .site-header :focus-visible { outline-color: #fff; }
+.theme-toggle { gap: .4rem; }
+.theme-toggle svg { width: 1.1rem; height: 1.1rem; flex: none; }
+:root[data-theme="dark"] .theme-toggle .icon-moon, .theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .site-header { background: #173f99; }
 .who { font-size: .85rem; color: #fff; padding: 0 .75rem; margin-left: .5rem; border-left: 1px solid rgba(255, 255, 255, .45); }
 .container { width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 0; flex: 1; }
 .narrow { max-width: 760px; margin-inline: auto; }
@@ -127,11 +165,11 @@ p { text-wrap: pretty; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .55rem 1.1rem; border-radius: var(--radius); border: 1px solid transparent; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: background-color .18s ease; }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-hover); }
-.btn-secondary { background: var(--hover); color: var(--text); border-color: #cbd5e1; }
+.btn-secondary { background: var(--hover); color: var(--text); border-color: var(--control-border); }
 .btn-secondary:hover { background: var(--border); }
-.btn-outline { background: var(--surface); color: var(--primary-hover); border-color: var(--primary); }
+.btn-outline { background: var(--surface); color: var(--link); border-color: var(--primary); }
 .btn-outline:hover { background: var(--primary-soft); }
-.btn-danger { background: #c81e1e; color: #fff; }
+.btn-danger { background: var(--danger-btn); color: #fff; }
 .btn-danger:hover { background: var(--bad); }
 .btn-sm { padding: .35rem .8rem; font-size: .84rem; }
 .btn-block { width: 100%; }
@@ -163,9 +201,9 @@ p { text-wrap: pretty; }
 .week-day + .week-day { border-top: 1px solid var(--border); }
 .week-day > strong { font-size: .85rem; color: var(--muted); }
 .week-day ul { list-style: none; display: flex; flex-direction: column; gap: .35rem; }
-.slot { display: block; background: var(--primary-soft); border: 1px solid #bfdbfe; border-radius: 6px; padding: .4rem .6rem; text-decoration: none; color: var(--text); font-size: .86rem; overflow-wrap: anywhere; }
+.slot { display: block; background: var(--primary-soft); border: 1px solid var(--slot-border); border-radius: 6px; padding: .4rem .6rem; text-decoration: none; color: var(--text); font-size: .86rem; overflow-wrap: anywhere; }
 .slot span { display: block; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.slot.removed { background: var(--bad-bg); border-color: #fecaca; }
+.slot.removed { background: var(--bad-bg); border-color: var(--removed-border); }
 .slot.removed b { text-decoration: line-through; }
 .free { font-size: .82rem; color: var(--muted); }
 .week .help { padding-top: .6rem; border-top: 1px solid var(--border); }
@@ -182,7 +220,7 @@ input:not([type="checkbox"], [type="radio"]), select, textarea {
   width: 100%; min-height: 2.75rem; padding: .55rem .75rem; font: inherit; font-size: .95rem; color: var(--text);
   background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius);
 }
-input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 79, 191, .18); }
 textarea { resize: vertical; }
 input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 ::placeholder { color: var(--muted); }
@@ -195,7 +233,7 @@ fieldset.card > legend { float: left; width: 100%; font-size: 1.05rem; font-weig
 fieldset.card > .card-body { clear: both; padding-bottom: .3rem; }
 .form-actions { padding: 1rem 1.4rem; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); column-gap: 1rem; }
-.upload input[type="file"] { padding: 1.25rem; border: 2px dashed #cbd5e1; cursor: pointer; }
+.upload input[type="file"] { padding: 1.25rem; border: 2px dashed var(--control-border); cursor: pointer; }
 .upload input[type="file"]:hover, .upload.drag-over input[type="file"] { background: var(--primary-soft); border-color: var(--primary); }
 .upload + .help { margin: -.6rem 0 1.1rem; }
 .preview { max-width: 240px; border-radius: var(--radius); margin-bottom: 1.1rem; display: block; }
@@ -223,7 +261,9 @@ tr.is-removed td.name span { text-decoration: line-through; color: var(--muted);
 .login-wrap p { margin: .6rem 0 1.25rem; color: var(--muted); }
 .login-wrap p + .btn { margin-top: 0; }
 .login-logo { display: flex; align-items: center; justify-content: center; gap: .75rem; font-size: 2rem; font-weight: 800; color: var(--primary); }
-.login-logo .logo-mark { width: 1.15rem; height: 1.15rem; }
+.login-logo img { height: 2.6rem; width: auto; }
+:root[data-theme="dark"] .login-logo { color: var(--link); }
+:root[data-theme="dark"] .login-logo img { background: #fff; border-radius: 6px; padding: 4px 7px; box-sizing: content-box; }
 
 /* ── Kleine Bildschirme ──────────────────────────────────────── */
 @media (max-width: 900px) {
@@ -263,8 +303,10 @@ tr.is-removed td.name span { text-decoration: line-through; color: var(--muted);
 
 /* ── Druck ───────────────────────────────────────────────────── */
 @media print {
-  /* Browser drucken Hintergründe meist nicht mit: reines Schwarz auf Weiß. */
-  :root {
+  /* Browser drucken Hintergründe meist nicht mit: reines Schwarz auf Weiß,
+     auch wenn am Bildschirm der Dunkelmodus an ist. */
+  :root, :root[data-theme="dark"] {
+    color-scheme: light; --link: #000; --ok: #146c34; --warn: #8a3a0b; --bad: #a81b1b; --info: #3730a3;
     --bg: #fff; --surface: #fff; --surface-2: #fff; --hover: #fff; --text: #000; --muted: #333;
     --border: #999; --ok-bg: #fff; --warn-bg: #fff; --bad-bg: #fff; --info-bg: #fff;
     --shadow: none; --shadow-lg: none;

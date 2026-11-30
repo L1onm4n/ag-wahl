@@ -19,6 +19,11 @@ def is_teacher(user):
     return _in_group(user, roles.DJANGO_GROUP_NAMES[roles.ROLE_TEACHER])
 
 
+def ignores_periods(user):
+    """Vorführrolle: Angebots- und Wahlzeitraum gelten nicht."""
+    return user.is_authenticated and _in_group(user, roles.PRESENTER_GROUP_NAME)
+
+
 def is_admin(user):
     """Administrator: Mitglied der Zusatzgruppe oder Superuser."""
     return user.is_superuser or _in_group(user, roles.ADMIN_GROUP_NAME)

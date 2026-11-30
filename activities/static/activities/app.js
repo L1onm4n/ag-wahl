@@ -15,6 +15,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  /* Hell/Dunkel umschalten; die Wahl merkt sich der Browser. */
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    const label = button.querySelector("[data-theme-label]");
+    const show = () => {
+      const dark = document.documentElement.dataset.theme === "dark";
+      button.setAttribute("aria-pressed", String(dark));
+      label.textContent = dark ? "Hell" : "Dunkel";
+      button.title = dark ? "Zur hellen Ansicht wechseln" : "Zur dunklen Ansicht wechseln";
+    };
+    button.hidden = false;
+    show();
+    button.addEventListener("click", () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      if (dark) document.documentElement.dataset.theme = "dark";
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem("ag-theme", dark ? "dark" : "light"); } catch (e) {}
+      show();
+    });
+  });
+
   /* Doppeltes Absenden verhindern. */
   document.querySelectorAll('form[method="post"]').forEach((form) => {
     form.addEventListener("submit", (event) => {

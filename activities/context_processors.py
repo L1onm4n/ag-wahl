@@ -13,11 +13,13 @@ def navigation(request):
         "nav_is_student": False,
         "nav_is_teacher": False,
         "nav_is_admin": False,
+        "nav_ignores_periods": False,
     }
     if user is not None and user.is_authenticated:
         context.update(
             nav_is_student=permissions.is_student(user),
             nav_is_teacher=permissions.is_teacher(user),
             nav_is_admin=permissions.is_admin(user),
+            nav_ignores_periods=permissions.ignores_periods(user),
         )
     return context

@@ -1,8 +1,7 @@
 """Authentifizierungs-Backend für die Anmeldung über Keycloak (OIDC).
 
 Wichtig: mozilla-django-oidc liest die Claims vom Userinfo-Endpoint, nicht
-aus dem ID-Token. Der Mapper "groups" im Keycloak-Client muss deshalb
-"Add to userinfo" aktiviert haben (ist in ag-wahl-dev so eingestellt).
+aus dem ID-Token. Dort liefert sso.oegym.de "groups" und "ucsschoolRole".
 """
 
 from django.contrib.auth.models import Group
@@ -21,8 +20,7 @@ class KeycloakBackend(OIDCAuthenticationBackend):
         """Nur Benutzer mit Benutzername und einer bekannten Rollengruppe dürfen rein."""
         if not claims.get("preferred_username"):
             return False
-        groups = roles.extract_groups(claims)
-        return roles.role_from_groups(groups) is not None
+        return roles.role_from_claims(claims) is not None
 
     def filter_users_by_claims(self, claims):
         """Zuordnung über den Benutzernamen (statt über die E-Mail-Adresse)."""
@@ -45,10 +43,9 @@ class KeycloakBackend(OIDCAuthenticationBackend):
         user.email = claims.get("email", user.email)
         user.save()
 
-        groups = roles.extract_groups(claims)
-        self._sync_role(user, roles.role_from_groups(groups))
+        self._sync_role(user, roles.role_from_claims(claims))
 
-        classes = roles.school_classes_from_groups(groups)
+        classes = roles.school_classes_from_groups(roles.extract_groups(claims))
         profile, _ = Profile.objects.get_or_create(user=user)
         profile.school_class = classes[0] if classes else ""
         profile.grade = roles.grade_from_class(profile.school_class)

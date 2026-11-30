@@ -34,7 +34,9 @@ def check_offer_allowed(by_user, school_year, today=None):
     today = today or timezone.localdate()
     if not permissions.is_teacher(by_user):
         raise RuleViolation("Nur Lehrkräfte können AGs anbieten.")
-    if school_year is None or not school_year.is_offer_period(today):
+    if school_year is None:
+        raise RuleViolation("Der Angebotszeitraum ist derzeit nicht geöffnet.")
+    if not school_year.is_offer_period(today) and not permissions.ignores_periods(by_user):
         raise RuleViolation("Der Angebotszeitraum ist derzeit nicht geöffnet.")
 
 
@@ -132,7 +134,7 @@ def restore(enrollment, by_user, today=None):
 def _change_status(enrollment, by_user, new_status, today):
     today = today or timezone.localdate()
     activity = enrollment.activity
-    if not activity.school_year.is_vote_over(today):
+    if not activity.school_year.is_vote_over(today) and not permissions.ignores_periods(by_user):
         raise RuleViolation("Das ist erst nach dem Ende des Wahlzeitraums möglich.")
     if not (permissions.is_admin(by_user) or activity.leader_id == by_user.pk):
         raise RuleViolation("Dazu fehlt dir die Berechtigung.")

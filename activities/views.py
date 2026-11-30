@@ -229,8 +229,10 @@ def my_activities(request):
     return render(request, "activities/my_activities.html", {
         "phase": phase_info(year),
         "activities": activities,
-        "can_offer": bool(year and year.is_offer_period()),
-        "counts_visible": bool(year and timezone.localdate() >= year.vote_start),
+        "can_offer": bool(year and (year.is_offer_period() or permissions.ignores_periods(request.user))),
+        "counts_visible": bool(
+            year and (timezone.localdate() >= year.vote_start or permissions.ignores_periods(request.user))
+        ),
         "vote_over": bool(year and year.is_vote_over()),
     })
 
@@ -337,6 +339,11 @@ def _roster_activities(user, year):
     return activities
 
 
+def _rosters_open(user, year):
+    """Belegungslisten gibt es nach der Wahl, für die Vorführrolle jederzeit."""
+    return bool(year and (year.is_vote_over() or permissions.ignores_periods(user)))
+
+
 def _class_key(class_name):
     digits = ""
     for char in class_name:
@@ -349,7 +356,7 @@ def _class_key(class_name):
 @staff_required
 def rosters(request):
     year = _selected_year(request)
-    ready = bool(year and year.is_vote_over())
+    ready = _rosters_open(request.user, year)
     activities = []
     if ready:
         activities = [
@@ -369,7 +376,7 @@ def rosters(request):
 @staff_required
 def rosters_print(request):
     year = _selected_year(request)
-    if not (year and year.is_vote_over()):
+    if not _rosters_open(request.user, year):
         return redirect("activities:rosters")
     return render(request, "activities/rosters_print.html", {
         "year": year, "activities": _roster_activities(request.user, year),
@@ -385,7 +392,7 @@ def _csv_safe(value):
 @staff_required
 def rosters_csv(request):
     year = _selected_year(request)
-    if not (year and year.is_vote_over()):
+    if not _rosters_open(request.user, year):
         return redirect("activities:rosters")
     activities = _roster_activities(request.user, year)
     only = request.GET.get("ag", "")
@@ -411,7 +418,7 @@ def rosters_csv(request):
 @staff_required
 def roster_detail(request, pk):
     activity = get_object_or_404(_visible_activities(request.user), pk=pk)
-    if not activity.school_year.is_vote_over():
+    if not _rosters_open(request.user, activity.school_year):
         messages.info(request, "Die Belegungsliste ist erst nach dem Ende der Wahl verfügbar.")
         return redirect("activities:rosters")
     activity = next(
