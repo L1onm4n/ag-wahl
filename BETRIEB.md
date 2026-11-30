@@ -12,6 +12,90 @@ Browser ──https──▶ nginx der Schule (agwahl.oegym.de, mit Schul-Anmeld
                         └── Login/Userinfo ──▶ sso.oegym.de (Keycloak)
 ```
 
+## Lokal testen mit SSH-Tunnel (eigener PC)
+
+Ein reiner `git pull` reicht nicht. Die `.env`, die Datenbank und die
+Python-Pakete liegen absichtlich nicht im Repo. Ist das Projekt auf dem PC schon
+eingerichtet, braucht es nur die Schritte 4 und 5.
+
+Die Befehle sind für Windows (PowerShell).
+
+### Auf einem neuen PC (einmalig)
+
+Du brauchst Git und Python 3.12 oder neuer (entwickelt mit 3.15).
+
+**1. Klonen und Pakete installieren**
+
+```powershell
+git clone https://github.com/L1onm4n/ag-wahl.git
+cd ag-wahl
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**2. `.env` anlegen**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Für den Test über den Tunnel änderst du darin diese Zeilen:
+
+```
+KEYCLOAK_BASE_URL=http://localhost:8080
+OIDC_CLIENT_ID=ag-wahl-dev
+OIDC_CLIENT_SECRET=<Secret von ag-wahl-dev>
+```
+
+- `DJANGO_DEBUG=1` bleibt so, und `APP_PUBLIC_URL` bleibt leer.
+- Das Secret findest du im Test-Keycloak unter Clients → `ag-wahl-dev` →
+  Credentials. Du kannst es auch aus der `.env` auf einem schon eingerichteten PC
+  übernehmen. Schick sie aber nicht über das Repo.
+
+**3. Datenbank anlegen**
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate
+```
+
+### Jedes Mal
+
+**4. SSH-Tunnel** in einem eigenen Fenster öffnen und offen lassen
+(`BENUTZERNAME` durch deinen Namen auf dem Server ersetzen):
+
+```powershell
+ssh -L 8080:localhost:8080 BENUTZERNAME@10.25.10.100
+```
+
+**5. Django** in einem zweiten Fenster im Projektordner starten:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver 8000
+```
+
+Dann öffnest du `http://localhost:8000`. Nimm genau diese Adresse und nicht
+`127.0.0.1`.
+
+### Auf einem neuen PC ist die Datenbank leer
+
+AG-Admins und ein angelegtes Schuljahr werden nicht mitgenommen. Melde dich
+einmal mit dem Konto `admin` an und führe dann im Projektordner das hier aus:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py ag_admin admin --vorfuehrung
+```
+
+Danach legst du unter „Verwaltung“ die Kategorien und das Schuljahr an.
+
+### Was dabei wo läuft
+
+Django läuft auf deinem PC. Über den Tunnel erreichst du nur den Test-Keycloak
+auf dem Server. Andere können die App so nicht nutzen. Dafür muss sie auf dem
+Server installiert werden, wie ab Abschnitt 1 beschrieben.
+
+Der Tunnel geht nur, wenn der PC `10.25.10.100` erreicht. Das ist eine interne
+Adresse, also wahrscheinlich nur im Schulnetz oder per VPN.
+
 ## 1. Vorher mit dem Admin klären
 
 | Frage | Warum |
