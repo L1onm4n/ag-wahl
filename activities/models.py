@@ -167,7 +167,7 @@ class Activity(models.Model):
             try:
                 photos.check_readable(self.photo.file)
             except (OSError, SyntaxError, ValueError):
-                errors["photo"] = "Das Foto ließ sich nicht lesen. Bitte wähle eine andere Datei."
+                errors["photo"] = "Das Foto ließ sich nicht lesen. Bitte wählen Sie eine andere Datei."
         if errors:
             raise ValidationError(errors)
 

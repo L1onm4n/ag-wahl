@@ -15,7 +15,7 @@
 </div>
 
 {% if activity.over_by %}
-  <p class="alert alert-error notice no-print"><strong>{{ activity.active }} Wahlen bei {{ activity.max_participants }} Plätzen.</strong> Entferne noch {{ activity.over_by }}, damit die Gruppe passt.</p>
+  <p class="alert alert-error notice no-print"><strong>{{ activity.active }} Wahlen bei {{ activity.max_participants }} Plätzen.</strong> Entfernen Sie noch {{ activity.over_by }}, damit die Gruppe passt.</p>
 {% elif activity.max_participants %}
   <p class="alert alert-success notice no-print">{{ activity.active }} von {{ activity.max_participants }} Plätzen belegt.</p>
 {% else %}

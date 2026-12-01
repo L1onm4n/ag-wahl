@@ -192,10 +192,10 @@ def vote_choose(request, pk):
             messages.warning(
                 request,
                 f"„{activity.title}“ ist gespeichert. Die AG ist aber schon voll, "
-                "deshalb bekommst du eventuell keinen Platz.",
+                "deshalb bekommen Sie eventuell keinen Platz.",
             )
         else:
-            messages.success(request, f"Du hast „{activity.title}“ gewählt.")
+            messages.success(request, f"Sie haben „{activity.title}“ gewählt.")
     return _back_to_vote(pk)
 
 
@@ -208,7 +208,7 @@ def vote_withdraw(request, pk):
     except services.RuleViolation as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"Deine Wahl für „{activity.title}“ ist zurückgezogen.")
+        messages.success(request, f"Ihre Wahl für „{activity.title}“ ist zurückgezogen.")
     return _back_to_vote(pk)
 
 
@@ -449,7 +449,7 @@ def _change_enrollment(request, pk, action, success_text):
 def enrollment_remove(request, pk):
     return _change_enrollment(
         request, pk, services.remove,
-        "{name} wurde aus der AG entfernt. Du kannst das rückgängig machen.",
+        "{name} wurde aus der AG entfernt. Sie können das rückgängig machen.",
     )
 
 

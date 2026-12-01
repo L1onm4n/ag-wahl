@@ -8,10 +8,10 @@
     <div class="card-body">
       {% if user.is_authenticated %}
         <h1>Keine Rolle gefunden</h1>
-        <p>Dein Konto ist weder als Schüler noch als Lehrkraft eingetragen. Bitte melde dich bei der Schule.</p>
+        <p>Ihr Konto ist weder als Schüler noch als Lehrkraft eingetragen. Bitte melden Sie sich bei der Schule.</p>
       {% else %}
         <h1 class="login-logo"><img src="{% static 'activities/oeg-wappen.png' %}" alt="" width="31" height="48">AG-Wahl</h1>
-        <p>Melde dich mit deinem Schulkonto an, um AGs zu wählen oder anzubieten.</p>
+        <p>Melden Sie sich mit Ihrem Schulkonto an, um AGs zu wählen oder anzubieten.</p>
         <a class="btn btn-primary btn-block" href="{{ login_url }}">Mit Schulkonto anmelden</a>
       {% endif %}
     </div>

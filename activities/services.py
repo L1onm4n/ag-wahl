@@ -44,7 +44,7 @@ def save_activity(activity, by_user, today=None):
     """Legt eine eigene AG an oder speichert Änderungen daran."""
     check_offer_allowed(by_user, activity.school_year, today)
     if activity.leader_id != by_user.pk:
-        raise RuleViolation("Du kannst nur deine eigenen AGs bearbeiten.")
+        raise RuleViolation("Sie können nur Ihre eigenen AGs bearbeiten.")
     activity.save()
 
 
@@ -52,7 +52,7 @@ def delete_activity(activity, by_user, today=None):
     """Löscht eine eigene AG."""
     check_offer_allowed(by_user, activity.school_year, today)
     if activity.leader_id != by_user.pk:
-        raise RuleViolation("Du kannst nur deine eigenen AGs löschen.")
+        raise RuleViolation("Sie können nur Ihre eigenen AGs löschen.")
     activity.delete()
 
 
@@ -89,19 +89,19 @@ def choose(student, activity, today=None):
         grade = profile.grade if profile else None
         if grade is None:
             raise RuleViolation(
-                "Deine Jahrgangsstufe konnte nicht bestimmt werden. Bitte melde dich bei der Schule."
+                "Ihre Jahrgangsstufe konnte nicht bestimmt werden. Bitte melden Sie sich bei der Schule."
             )
         if not activity.is_for_grade(grade):
-            raise RuleViolation("Diese AG ist nicht für deine Jahrgangsstufe ausgewiesen.")
+            raise RuleViolation("Diese AG ist nicht für Ihre Jahrgangsstufe ausgewiesen.")
 
         if Enrollment.objects.filter(student=student, activity=activity).exists():
-            raise RuleViolation("Du hast diese AG bereits gewählt.")
+            raise RuleViolation("Sie haben diese AG bereits gewählt.")
 
         # Gegen alle Wahlen des Schuljahrs prüfen, unabhängig vom Status.
         for other in Activity.objects.filter(school_year=year, enrollments__student=student):
             if activity.overlaps(other):
                 raise RuleViolation(
-                    f"Diese AG überschneidet sich zeitlich mit „{other.title}“, die du schon gewählt hast."
+                    f"Diese AG überschneidet sich zeitlich mit „{other.title}“, die Sie schon gewählt haben."
                 )
 
         was_full = activity.is_full()
@@ -118,7 +118,7 @@ def withdraw(student, activity, today=None):
         raise RuleViolation("Wahlen können nur im Wahlzeitraum zurückgezogen werden.")
     deleted, _ = Enrollment.objects.filter(student=student, activity=activity).delete()
     if not deleted:
-        raise RuleViolation("Du hast diese AG nicht gewählt.")
+        raise RuleViolation("Sie haben diese AG nicht gewählt.")
 
 
 def remove(enrollment, by_user, today=None):
@@ -137,6 +137,6 @@ def _change_status(enrollment, by_user, new_status, today):
     if not activity.school_year.is_vote_over(today) and not permissions.ignores_periods(by_user):
         raise RuleViolation("Das ist erst nach dem Ende des Wahlzeitraums möglich.")
     if not (permissions.is_admin(by_user) or activity.leader_id == by_user.pk):
-        raise RuleViolation("Dazu fehlt dir die Berechtigung.")
+        raise RuleViolation("Dazu fehlt Ihnen die Berechtigung.")
     enrollment.status = new_status
     enrollment.save(update_fields=["status"])

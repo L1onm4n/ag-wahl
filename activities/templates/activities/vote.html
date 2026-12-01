@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{% if phase.key == 'done' %}Deine AGs{% else %}AGs wählen{% endif %}</h1>
+    <h1>{% if phase.key == 'done' %}Ihre AGs{% else %}AGs wählen{% endif %}</h1>
     {% if profile.school_class %}<p>Klasse {{ profile.school_class }}{% if phase %} · Schuljahr {{ phase.year.name }}{% endif %}</p>{% endif %}
   </div>
 </div>
@@ -13,17 +13,17 @@
 {% if not phase %}
   <div class="empty"><h2>Noch kein Schuljahr angelegt</h2><p>Sobald die Schule die AG-Wahl vorbereitet hat, geht es hier los.</p></div>
 {% elif profile.grade is None %}
-  <div class="alert alert-warning">Deine Jahrgangsstufe konnte nicht bestimmt werden. Bitte melde dich bei der Schule.</div>
+  <div class="alert alert-warning">Ihre Jahrgangsstufe konnte nicht bestimmt werden. Bitte melden Sie sich bei der Schule.</div>
 {% elif not show_offers %}
   <div class="empty">
     <h2>Die Wahl hat noch nicht begonnen</h2>
-    <p>Ab dem {{ phase.year.vote_start|date:"d. F Y" }} siehst du hier die AGs für deine Jahrgangsstufe.</p>
+    <p>Ab dem {{ phase.year.vote_start|date:"d. F Y" }} sehen Sie hier die AGs für Ihre Jahrgangsstufe.</p>
   </div>
 {% else %}
   {% if phase.key == 'done' %}
-    <div class="alert alert-info notice">Die Wahl ist beendet. Änderungen sind nicht mehr möglich. Deine Wahlen siehst du im Wochenplan.</div>
+    <div class="alert alert-info notice">Die Wahl ist beendet. Änderungen sind nicht mehr möglich. Ihre Wahlen sehen Sie im Wochenplan.</div>
   {% endif %}
-  <a class="week-jump" href="#wochenplan">Zu deinem Wochenplan ({{ mine|length }})</a>
+  <a class="week-jump" href="#wochenplan">Zu Ihrem Wochenplan ({{ mine|length }})</a>
 
   <div class="vote-layout">
     <div>
@@ -37,7 +37,7 @@
         {% if voting %}<label class="check"><input type="checkbox" data-only-open> Nur wählbare</label>{% endif %}
       </form>
       <p class="sr-only" role="status" data-result-count></p>
-      <div class="empty" data-no-results hidden><h2>Nichts gefunden</h2><p>Ändere die Suche oder den Filter.</p></div>
+      <div class="empty" data-no-results hidden><h2>Nichts gefunden</h2><p>Ändern Sie die Suche oder den Filter.</p></div>
       {% endif %}
 
       {% for group in groups %}
@@ -67,9 +67,9 @@
               <p class="description">{{ ag.description }}</p>
               {% if ag.note %}<p class="hint"><strong>Hinweis:</strong> {{ ag.note }}</p>{% endif %}
               {% if ag.clash %}
-                <p class="hint hint-bad" id="grund-{{ ag.pk }}">Gleiche Zeit wie <a href="#ag-{{ ag.clash.pk }}">{{ ag.clash.title }}</a>, die du gewählt hast.</p>
+                <p class="hint hint-bad" id="grund-{{ ag.pk }}">Gleiche Zeit wie <a href="#ag-{{ ag.clash.pk }}">{{ ag.clash.title }}</a>, die Sie gewählt haben.</p>
               {% elif voting and not ag.enrollment and ag.is_full_now %}
-                <p class="hint hint-warn">Schon voll. Du kannst trotzdem wählen, bekommst aber eventuell keinen Platz.</p>
+                <p class="hint hint-warn">Schon voll. Sie können trotzdem wählen, bekommen aber eventuell keinen Platz.</p>
               {% elif ag.enrollment.status == 'chosen' and ag.over_by %}
                 <p class="hint hint-warn">Überbelegt: Eventuell bekommen nicht alle einen Platz.</p>
               {% endif %}
@@ -102,13 +102,13 @@
         </div>
       </section>
       {% empty %}
-        <div class="empty"><h2>Keine AGs für Stufe {{ profile.grade }}</h2><p>Für deine Jahrgangsstufe wurde noch nichts angeboten.</p></div>
+        <div class="empty"><h2>Keine AGs für Stufe {{ profile.grade }}</h2><p>Für Ihre Jahrgangsstufe wurde noch nichts angeboten.</p></div>
       {% endfor %}
     </div>
 
     <aside class="card week" id="wochenplan" aria-labelledby="wochenplan-titel">
       <div class="card-header">
-        <h2 id="wochenplan-titel">Dein Wochenplan</h2>
+        <h2 id="wochenplan-titel">Ihr Wochenplan</h2>
         <span class="count">{{ mine|length }} AG{{ mine|length|pluralize:"s" }}</span>
       </div>
       <div class="card-body">
@@ -128,7 +128,7 @@
           {% else %}<span class="free">frei</span>{% endif %}
         </div>
         {% endfor %}
-        {% if voting %}<p class="help">Deine Auswahl ist sofort gespeichert. Ändern kannst du sie bis zum {{ phase.year.vote_end|date:"d.m.Y" }}.</p>{% endif %}
+        {% if voting %}<p class="help">Ihre Auswahl ist sofort gespeichert. Ändern können Sie sie bis zum {{ phase.year.vote_end|date:"d.m.Y" }}.</p>{% endif %}
       </div>
     </aside>
   </div>

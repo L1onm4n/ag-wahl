@@ -13,7 +13,7 @@
 
 {% if phase and not can_offer %}
   <p class="alert alert-info notice">
-    {% if phase.key == 'before' %}Anlegen kannst du AGs ab dem {{ phase.year.offer_start|date:"d.m.Y" }}.
+    {% if phase.key == 'before' %}Anlegen können Sie AGs ab dem {{ phase.year.offer_start|date:"d.m.Y" }}.
     {% else %}Der Angebotszeitraum ist beendet. AGs können nicht mehr geändert werden.{% endif %}
     {% if vote_over %}<a href="{% url 'activities:rosters' %}">Zu den Belegungslisten</a>{% endif %}
   </p>
@@ -22,7 +22,7 @@
 {% if activities %}
 <section class="card" aria-labelledby="liste-titel">
   <div class="card-header">
-    <h2 id="liste-titel">Deine Angebote</h2>
+    <h2 id="liste-titel">Ihre Angebote</h2>
     <span class="count">{{ activities|length }} AG{{ activities|length|pluralize:"s" }}</span>
   </div>
   <div class="table-wrap">
@@ -56,9 +56,9 @@
 </section>
 {% else %}
 <div class="empty">
-  <h2>Du bietest noch keine AG an</h2>
-  {% if can_offer %}<p>Titel, Zeit, Ort und Stufen genügen. Foto und Hinweis sind freiwillig.</p><a class="btn btn-primary" href="{% url 'activities:activity_create' %}">Erste AG anlegen</a>
-  {% else %}<p>In diesem Schuljahr ist unter deinem Namen keine AG eingetragen.</p>{% endif %}
+  <h2>Sie bieten noch keine AG an</h2>
+  {% if can_offer %}<p>Titel, Zeit, Ort und Stufen genügen. Foto und Hinweis sind optional.</p><a class="btn btn-primary" href="{% url 'activities:activity_create' %}">Erste AG anlegen</a>
+  {% else %}<p>In diesem Schuljahr ist unter Ihrem Namen keine AG eingetragen.</p>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

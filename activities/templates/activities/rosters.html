@@ -5,7 +5,7 @@
 <div class="page-header">
   <div>
     <h1>Belegungslisten</h1>
-    <p>{% if nav_is_admin %}Alle AGs{% else %}Deine AGs{% endif %}{% if year %} im Schuljahr {{ year.name }}{% endif %}</p>
+    <p>{% if nav_is_admin %}Alle AGs{% else %}Ihre AGs{% endif %}{% if year %} im Schuljahr {{ year.name }}{% endif %}</p>
   </div>
   {% if ready and activities %}
   <div class="actions">
@@ -63,6 +63,6 @@
     </div>
   </section>
 {% else %}
-  <div class="empty"><h2>Keine AGs</h2><p>In diesem Schuljahr gibt es für dich keine Belegungslisten.</p></div>
+  <div class="empty"><h2>Keine AGs</h2><p>In diesem Schuljahr gibt es für Sie keine Belegungslisten.</p></div>
 {% endif %}
 {% endblock %}
