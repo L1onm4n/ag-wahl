@@ -9,6 +9,7 @@ demo/
 
 # Werkzeuge und Zwischendateien
 .venv/
+venv/
 __pycache__/
 *.pyc
 .impeccable/
